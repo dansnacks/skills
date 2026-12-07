@@ -6,6 +6,7 @@ Danny's Claude Code skills.
 | --- | --- |
 | [`ship`](skills/ship/SKILL.md) | Runs a coding task through gates: Design → Plan → Plan review → Build → Simplify → Review → Verify → PR. It stops at an open PR with green CI and a gate report. |
 | [`functional-review`](skills/functional-review/SKILL.md) | A UX review by three fresh reviewers in parallel: dead ends, data that contradicts itself, and users who get stuck. `ship` uses it for user-facing work. |
+| [`software-factory-setup`](skills/software-factory-setup/SKILL.md) | Audits a repo and sets it up in phases so coding agents can do most of the work with high trust, based on poteto's talk ["All Code Is Slop (Except Mine)"](https://www.youtube.com/watch?v=O_zcc6Xl12g). It turns review corrections into lint rules, adds runtime verification, and gates auto-merge. [`guide.md`](skills/software-factory-setup/guide.md) has the configs and citations. |
 
 ## Install
 
@@ -31,6 +32,7 @@ git clone https://github.com/dansnacks/skills.git
 mkdir -p ~/.claude/skills
 ln -s "$PWD/skills/skills/ship" ~/.claude/skills/ship
 ln -s "$PWD/skills/skills/functional-review" ~/.claude/skills/functional-review
+ln -s "$PWD/skills/skills/software-factory-setup" ~/.claude/skills/software-factory-setup
 ```
 
 If you'd rather copy them, copy both (`cp -R skills/skills/ship skills/skills/functional-review ~/.claude/skills/`) and re-copy after every pull, or Claude keeps loading the old versions.
