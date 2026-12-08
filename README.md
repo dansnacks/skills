@@ -6,7 +6,7 @@ Danny's Claude Code skills.
 | --- | --- |
 | [`ship`](skills/ship/SKILL.md) | Runs a coding task through gates: Design → Plan → Plan review → Build → Simplify → Review → Verify → PR. It stops at an open PR with green CI and a gate report. |
 | [`functional-review`](skills/functional-review/SKILL.md) | A UX review by three fresh reviewers in parallel: dead ends, data that contradicts itself, and users who get stuck. `ship` uses it for user-facing work. |
-| [`software-factory-setup`](skills/software-factory-setup/SKILL.md) | Audits a repo and sets it up in phases so coding agents can do most of the work with high trust, based on poteto's talk ["All Code Is Slop (Except Mine)"](https://www.youtube.com/watch?v=O_zcc6Xl12g). It turns review corrections into lint rules, adds runtime verification, and gates auto-merge. [`guide.md`](skills/software-factory-setup/guide.md) has the configs and citations. |
+| [`software-factory-setup`](skills/software-factory-setup/SKILL.md) | Audits a repo and sets it up in phases so coding agents can do most of the work with high trust. It turns review corrections into lint rules and other checks, adds runtime verification, and gates auto-merge. [`guide.md`](skills/software-factory-setup/guide.md) has the configs, scripts and worked example. |
 
 ## Install
 
