@@ -6,7 +6,13 @@ Danny's Claude Code skills.
 | --- | --- |
 | [`ship`](skills/ship/SKILL.md) | Runs a coding task through gates: Design → Plan → Plan review → Build → Simplify → Review → Verify → PR. It stops at an open PR with green CI and a gate report. |
 | [`functional-review`](skills/functional-review/SKILL.md) | A UX review by three fresh reviewers in parallel: dead ends, data that contradicts itself, and users who get stuck. `ship` uses it for user-facing work. |
-| [`software-factory-setup`](skills/software-factory-setup/SKILL.md) | Audits a repo and sets it up in phases so coding agents can do most of the work with high trust. It turns review corrections into lint rules and other checks, adds runtime verification, and gates auto-merge. [`guide.md`](skills/software-factory-setup/guide.md) has the configs, scripts and worked example. |
+| [`software-factory-setup`](skills/software-factory-setup/SKILL.md) | Entry point of the software factory suite. Audits a repo, sets it up in phases so coding agents can do most of the work with high trust, installs the other suite skills and proposes their triggers as PRs. Run once, then at each phase change and a monthly re-audit. [`guide.md`](skills/software-factory-setup/guide.md) is the shared reference with configs, scripts and a worked example. |
+| [`software-factory-corrections`](skills/software-factory-corrections/SKILL.md) | Turns repeated review corrections into checks (types, lint rules, tests) whose messages name the fix. Runs after each PR review or merge, in a weekly sweep, and after long agent sessions. |
+| [`software-factory-pr-gates`](skills/software-factory-pr-gates/SKILL.md) | Acts on the per-PR gates: prepares verification evidence, fixes a failed or holding gate at its cause, and reviews PRs by evidence. Runs on every agent PR. |
+| [`software-factory-garden`](skills/software-factory-garden/SKILL.md) | Scheduled upkeep: burns down ratcheted violations so counts only shrink, enforces the comment ban, removes dead code, refreshes the verification feature map. Runs nightly or weekly. |
+| [`software-factory-health-report`](skills/software-factory-health-report/SKILL.md) | Weekly health report: revert rate by cohort, gate health, check effectiveness, shadow report and the next readiness gate, with `insufficient data` below 30 PRs. |
+| [`software-factory-kill-switch`](skills/software-factory-kill-switch/SKILL.md) | Confirms a kill-switch trip stopped every writer, finds the cause, and runs the monthly drill with a merge already queued. Runs on each trip and monthly. |
+| [`software-factory-release-fuzz`](skills/software-factory-release-fuzz/SKILL.md) | The outer loop: on each published release, drives the build like a user, files confirmed findings, then opens one fix PR per bug once a human approves. |
 
 ## Install
 
@@ -33,9 +39,15 @@ mkdir -p ~/.claude/skills
 ln -s "$PWD/skills/skills/ship" ~/.claude/skills/ship
 ln -s "$PWD/skills/skills/functional-review" ~/.claude/skills/functional-review
 ln -s "$PWD/skills/skills/software-factory-setup" ~/.claude/skills/software-factory-setup
+ln -s "$PWD/skills/skills/software-factory-corrections" ~/.claude/skills/software-factory-corrections
+ln -s "$PWD/skills/skills/software-factory-pr-gates" ~/.claude/skills/software-factory-pr-gates
+ln -s "$PWD/skills/skills/software-factory-garden" ~/.claude/skills/software-factory-garden
+ln -s "$PWD/skills/skills/software-factory-health-report" ~/.claude/skills/software-factory-health-report
+ln -s "$PWD/skills/skills/software-factory-kill-switch" ~/.claude/skills/software-factory-kill-switch
+ln -s "$PWD/skills/skills/software-factory-release-fuzz" ~/.claude/skills/software-factory-release-fuzz
 ```
 
-If you'd rather copy them, copy both (`cp -R skills/skills/ship skills/skills/functional-review ~/.claude/skills/`) and re-copy after every pull, or Claude keeps loading the old versions.
+If you'd rather copy them, copy every skill folder (`cp -R skills/skills/* ~/.claude/skills/`) and re-copy after every pull, or Claude keeps loading the old versions. The software factory suite reads `software-factory-setup/guide.md` from its sibling folders, so install all seven together.
 
 ### 3. Remove old copies
 
