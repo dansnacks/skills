@@ -110,7 +110,7 @@ First, check the head. Read the PR's current head commit (`gh pr view <n> --json
 
    Never approve or request changes: the merge gate reads only the first line, and only from an identity in `REVIEWER_LOGINS` other than the author, on exactly the head commit. The review reruns the gate. In a session, give `review.md` to the human instead of posting it.
 
-Your review is not a human correction and never counts as one. Corrections a human makes after reading it reach `software-factory-corrections`.
+Your review is not a human correction and does not count as one, unless the human has decided that the review agent's blockers count (see "Guardrails" in `software-factory-corrections`); then each blocker in a `human` verdict is a correction and your observations are not, so keep the two apart. Corrections a human makes after reading it reach `software-factory-corrections` either way.
 
 ## Report
 
