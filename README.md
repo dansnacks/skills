@@ -13,6 +13,7 @@ Danny's Claude Code skills.
 | [`software-factory-health-report`](skills/factory-setup/software-factory-health-report/SKILL.md) | Weekly health report: revert rate by cohort, gate health, check effectiveness, shadow report and the next readiness gate, with `insufficient data` below 30 PRs. |
 | [`software-factory-kill-switch`](skills/factory-setup/software-factory-kill-switch/SKILL.md) | Confirms a kill-switch trip stopped every writer, finds the cause, and runs the monthly drill with a merge already queued. Runs on each trip and monthly. |
 | [`software-factory-release-fuzz`](skills/factory-setup/software-factory-release-fuzz/SKILL.md) | The outer loop: on each published release, drives the build like a user, files confirmed findings, then opens one fix PR per bug once a human approves. |
+| [`learn-taste`](skills/learn-taste/SKILL.md) | Collects the design corrections you made in a session and turns each into a strict rule with its reason, in `DESIGN.md`, a project skill or a lint check, so the next agent does not repeat the mistake. It proposes, then writes only what you approve. By Emil Kowalski, copied unchanged from [emilkowalski/skills](https://github.com/emilkowalski/skills) at `fba220c` under its MIT licence ([`LICENSE`](skills/learn-taste/LICENSE)). |
 
 ## Install
 
@@ -45,9 +46,10 @@ ln -s "$PWD/skills/skills/factory-setup/software-factory-garden" ~/.claude/skill
 ln -s "$PWD/skills/skills/factory-setup/software-factory-health-report" ~/.claude/skills/software-factory-health-report
 ln -s "$PWD/skills/skills/factory-setup/software-factory-kill-switch" ~/.claude/skills/software-factory-kill-switch
 ln -s "$PWD/skills/skills/factory-setup/software-factory-release-fuzz" ~/.claude/skills/software-factory-release-fuzz
+ln -s "$PWD/skills/skills/learn-taste" ~/.claude/skills/learn-taste
 ```
 
-If you'd rather copy them, copy every skill folder (`cp -R skills/skills/ship skills/skills/functional-review skills/skills/factory-setup/* ~/.claude/skills/`) and re-copy after every pull, or Claude keeps loading the old versions. The software factory suite reads `software-factory-setup/guide.md` from its sibling folders, so install all seven together.
+If you'd rather copy them, copy every skill folder (`cp -R skills/skills/ship skills/skills/functional-review skills/skills/learn-taste skills/skills/factory-setup/* ~/.claude/skills/`) and re-copy after every pull, or Claude keeps loading the old versions. The software factory suite reads `software-factory-setup/guide.md` from its sibling folders, so install all seven together.
 
 ### 3. Remove old copies
 
