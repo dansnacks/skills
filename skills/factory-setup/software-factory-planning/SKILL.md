@@ -1,6 +1,6 @@
 ---
 name: software-factory-planning
-description: Turn an approved issue into PR-sized work before a builder starts. Split a parent issue into sub-issues, one per verifiable unit and one PR each, with at most one high-risk area per sub-issue; split again when a review blocker belongs to another unit or a closed PR mixed units. Covers when sub-issues inherit the parent's approval and why the closed-PR budget follows the work, not the issue number. Run at intake of every approved issue, when a review blocker falls outside the PR's unit, and before rethinking a closed PR. Use when planning an approved issue or milestone, when a ticket is too big for one PR, when a review asks for work another unit owns, or when a PR was closed after its last review round.
+description: Turn an approved issue into PR-sized work before a builder starts. Split a parent issue into sub-issues, one per unit and one PR each, where a unit is work that can be verified and merged independently; work that cannot be separated is one unit and is never split. Ask the same question when a review blocker falls outside the PR or a PR closed after its last review round. Covers when sub-issues inherit the parent's approval and why the closed-PR budget follows the work, not the issue number. Run at intake of every approved issue, when a review blocker falls outside the PR's unit, and before rethinking a closed PR. Use when planning an approved issue or milestone, when a ticket is too big for one PR, when a review asks for work another unit owns, or when a PR was closed after its last review round.
 ---
 
 # Software factory planning
@@ -9,7 +9,7 @@ One PR per verifiable unit starts before the PR. The other suite skills start at
 
 Part of the software factory suite; `software-factory-setup` installs it. Shared reference: `guide.md` in the `software-factory-setup` folder (`../software-factory-setup/guide.md` when the suite is installed side by side). Sections (i), (k) and (l) apply.
 
-Terms: the tracker is wherever the repo's issues live. The approved label marks an issue the human approved for building. A parent issue holds the approved scope; a sub-issue is one PR-sized unit inside it. A high-risk area is one directory or concern on the merge gate's high-risk list, such as payments or migrations. The closed-PR budget is how many PRs the repo lets one piece of work close unmerged before it must be split or brought to the human.
+Terms: the tracker is wherever the repo's issues live. The approved label marks an issue the human approved for building. A parent issue holds the approved scope; a sub-issue is one unit inside it. A unit is work that can be verified and merged independently of the rest, and maps to one PR. A high-risk area is one directory or concern on the merge gate's high-risk list, such as payments or migrations. The closed-PR budget is how many PRs the repo lets one piece of work close unmerged before it must be split or brought to the human.
 
 The setup notes record two answers from the human, each in their own words: the split grant, whether agents may split approved issues into sub-issues without asking, and the inheritance grant, whether sub-issues wholly inside an approved parent inherit its approval. They are separate permissions. A missing answer counts as no.
 
@@ -19,7 +19,7 @@ The setup notes record two answers from the human, each in their own words: the 
 |---|---|---|
 | A builder picks up an approved issue | `intake` | The instruction file names this skill before any build starts. Nothing to schedule. |
 | A review blocker asks for work outside the PR's unit | `blocker` | The authoring agent, while it reads the review (`software-factory-pr-gates`, `fix-gate`). |
-| A PR closed after its last review round, and it mixed units | `rethink` | The authoring agent, before it opens the replacement PR. |
+| A PR closed after its last review round | `rethink` | The authoring agent, before it opens the replacement PR. |
 
 ## Guardrails
 
@@ -42,23 +42,21 @@ For this skill:
 
 ## When to split
 
-An approved issue that already holds one verifiable unit, with at most one high-risk area, is the unit. Build it; never split it again. Every sub-issue this skill writes is such a unit.
+One question decides, every time:
 
-At `intake`, before any builder starts, split the parent when it:
+> "Can these pieces be verified and merged independently?" Split only if yes. If no, they are one unit: build them as one PR, and never split it again.
 
-- holds more than one piece that can be verified on its own;
-- mixes high-risk paths with paths outside the high-risk list, so one part would wait for a human and the rest could auto-merge;
-- touches more than one high-risk area.
+Mixing high-risk paths with paths outside the high-risk list, or touching more than one high-risk area, is a reason to ask the question, never an answer to it. An inseparable change, such as a high-risk contract change and the ordinary caller it breaks, stays one unit and goes through the high-risk review.
 
-At `blocker`, a review blocker that belongs to another unit becomes a new sub-issue, not a bigger PR. Fix in this PR only what its own unit needs, and say in the PR which blocker went to which sub-issue.
-
-At `rethink`, a PR closed under the repo's round limit that mixed units is split before anything is rebuilt. Each unit gets its own sub-issue, which carries the closed PR. A replacement PR follows only where the budget check allows it.
+- At `intake`, before any builder starts, ask it of every approved issue's pieces. A sub-issue this skill wrote already answered no, so it is built as it is.
+- At `blocker`, ask it of the review blocker and the PR. If yes, the blocker becomes a new sub-issue, not a bigger PR; say in the PR which blocker went to which sub-issue. If no, the blocker is this PR's own work.
+- At `rethink`, ask it of the closed PR's pieces before anything is rebuilt. If yes, each piece gets its own sub-issue, and each carries the closed PR. If no, the work stays one unit and carries it. A replacement PR follows only where the budget check allows it.
 
 ## How to split
 
 Check the split grant first. Without it, comment the proposed split on the parent issue, written as in the steps below, and stop until the human answers. With it, create the sub-issues.
 
-1. **One sub-issue per verifiable unit.** Each maps to exactly one PR and holds at most one high-risk area.
+1. **One sub-issue per unit.** Each maps to exactly one PR, and its own pieces cannot be verified and merged independently.
 2. **Write each one so a builder needs nothing else:** scope, the tests that must fail first, and done-when criteria, each copied or narrowed from the parent. Never widen them.
 3. **Order them.** Name any sub-issue that must merge first.
 4. **Link both ways.** Comment on the parent, listing its sub-issues, and on each sub-issue, naming its parent and what it carries over (its approval, and any closed PRs counted against it).
@@ -80,12 +78,12 @@ Add this to the instruction file, adapted to the repo's tracker and terms. Fill 
 ```markdown
 ## Planning
 
-- An approved issue that holds one verifiable unit, with at most one high-risk area, is the unit: build it, and never split it again.
-- An approved issue that holds more than one unit, mixes high-risk paths with other paths, or touches more than one high-risk area is split into sub-issues, one per verifiable unit and one PR each, with at most one high-risk area each (`software-factory-planning`).
+- Before any build starts, ask of every approved issue's pieces (`software-factory-planning`): "Can these pieces be verified and merged independently?" Split only if yes. If no, they are one unit: build them as one PR, and never split it again. A split makes one sub-issue per unit, one PR each.
+- Mixing high-risk paths with other paths, or touching more than one high-risk area, is a reason to ask, never an answer. An inseparable change stays one unit and goes through the high-risk review.
 - <split grant line>
 - <inheritance grant line>
 - New scope goes through a proposal, never a sub-issue.
-- A review blocker that belongs to another unit becomes a new sub-issue, not a bigger PR.
+- A review blocker that can be verified and merged apart from the PR becomes a new sub-issue, not a bigger PR.
 - The closed-PR budget follows the work: a sub-issue that re-attempts closed work keeps that work's closed-PR count. Before opening its PR, compare the count with the limit; at the limit, open no PR and bring the work to <human>.
 ```
 
@@ -98,8 +96,8 @@ And this row in the rule table:
 
 | Rule | Enforced by | Fix named in the message |
 |---|---|---|
-| Approved issues split into sub-issues per PR-sized unit, and a PR-sized issue is never split again; agents split and sub-issues inherit approval only as the setup notes grant; the closed-PR budget follows the work | judgment (review agent) | |
+| Approved issues split into sub-issues only where their pieces can be verified and merged independently, and work that cannot is one unit, never split again; agents split and sub-issues inherit approval only as the setup notes grant; the closed-PR budget follows the work | judgment (review agent) | |
 
 ## Report
 
-End each run with: the parent issue; the split and inheritance grants as the setup notes record them; each sub-issue with its unit, high-risk area if any, order, and the closed PRs it carries; where the approval came from for each; any work held at the closed-PR budget; anything left out as new scope and the proposal filed for it; and an Attention section with every decision only the human can make.
+End each run with: the parent issue; the split and inheritance grants as the setup notes record them; each sub-issue with its unit, its high-risk areas if any, order, and the closed PRs it carries; where the approval came from for each; any work held at the closed-PR budget; anything left out as new scope and the proposal filed for it; and an Attention section with every decision only the human can make.

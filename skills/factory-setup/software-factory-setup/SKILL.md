@@ -263,6 +263,7 @@ Gates hold as written. Targets are defaults: set your own from the baseline befo
 | Day 1 | `check` is one command locally and in CI, and it passes on main | gate | |
 | Day 1 | One new check is merged; its PR shows it failing on a real past violation (SHA cited), or on a labeled fixture when there is no such history, and passing on main. It encodes the top correction class or, when no class has repeated yet, an invariant a human chose, recorded as such in the baseline | gate | |
 | Day 1 | The instruction file has a rule table, and every row names an enforcer or says "judgment" | gate | |
+| Day 1 | The instruction file has the planning section from `software-factory-planning`, with the split and inheritance lines matching the two answers in the setup notes, and its row in the rule table | gate | |
 | Week 1 | The top correction classes have checks, each proven like the Day 1 check | target | top 3, or all if fewer |
 | Week 1 | The dependency check fails on a deliberate cross-boundary import on a scratch branch, and passes on main | gate | |
 | Week 1 | A fresh agent session runs the verification skill end to end from a clean checkout; evidence survives cleanup, no process from the run is alive, and doctor fails on a stale build | gate | |
