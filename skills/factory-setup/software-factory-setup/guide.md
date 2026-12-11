@@ -11,6 +11,7 @@ How to read it:
 | Skill | Runs | Draws on |
 |---|---|---|
 | `software-factory-setup` | once, then at each phase transition and a monthly re-audit; the entry point, which installs the rest and proposes their triggers | (a) to (n), "Phased rollout", the readiness checklists |
+| `software-factory-planning` | at intake of every approved issue, on a review blocker that belongs to another unit, before rethinking a closed PR | (i), (k), (l) |
 | `software-factory-corrections` | after each PR review or merge, a weekly sweep, after long agent sessions | (a), (b) to (e), (h) |
 | `software-factory-pr-gates` | on every agent PR: before each push, when a gate fails or holds it, for evidence review | (i), (j), (k), (l) |
 | `software-factory-garden` | nightly burn-down, weekly upkeep | (b), (c), (e), (f), (g) |
@@ -2428,6 +2429,7 @@ The procedures in this guide run as a suite of skills, and each one fires at its
 | Skill | What fires it | Cadence | Switch | Wired in |
 |---|---|---|---|---|
 | `software-factory-setup` | a human | once, then each phase transition and a monthly re-audit | none | |
+| `software-factory-planning` | a builder picking up an approved issue, a review blocker outside the PR's unit, a PR closed after its last review round | every approved issue | none | Day 1, task 8: the instruction file's planning section and rule table row |
 | `software-factory-corrections` | a review submitted, a PR merged (reverts included), a schedule, a session-end hook | after each PR review or merge; weekly sweep | `corrections` in `FACTORY_JOBS` | Month 1 |
 | `software-factory-pr-gates` | the agent's own push, a failed or holding gate, a green `check` on an agent PR (evidence review) | every agent PR | `pr-review` in `FACTORY_JOBS` for the evidence reviewer; `pr-gates` for the optional trigger on a failed `check` | Week 1; the evidence reviewer in Month 1, with the merge gate |
 | `software-factory-garden` | a schedule | weekly from Month 1; nightly burn-down from Stage A | `garden` (weekly) and `garden-nightly` in `FACTORY_JOBS` | Month 1, both schedules in one PR |
@@ -2757,6 +2759,7 @@ Tasks:
 5. Cut the agent instruction file: delete restatements and add the rule table.
 6. Propose CODEOWNERS for the guardrail files and the high-risk paths. A human merges it.
 7. Install the suite's skills in the project's skills directory (section o), in one guardrail-only PR. This wires no trigger and turns nothing on.
+8. Wire planning: ask the human whether agents may split approved issues without asking, and whether sub-issues inherit their parent's approval, and record each answer in their words in the setup notes. Then, in one guardrail-only PR, add the planning section from `software-factory-planning` to the instruction file, with the lines matching those answers, and its rule table row. A human merges it.
 
 Done when the Day 1 rows of the exit table hold.
 
@@ -2807,6 +2810,7 @@ Gates hold as written. Targets are defaults: set your own from the baseline befo
 | Day 1 | `check` is one command locally and in CI, and it passes on main | gate | |
 | Day 1 | One new check is merged; its PR shows it failing on a real past violation (SHA cited), or on a labeled fixture when there is no such history, and passing on main. It encodes the top correction class or, when no class has repeated yet, an invariant a human chose, recorded as such in the baseline | gate | |
 | Day 1 | The instruction file has a rule table, and every row names an enforcer or says "judgment" | gate | |
+| Day 1 | The instruction file has the planning section from `software-factory-planning`, with the split and inheritance lines matching the two answers in the setup notes, and its row in the rule table | gate | |
 | Week 1 | The top correction classes have checks, each proven like the Day 1 check | target | top 3, or all if fewer |
 | Week 1 | The dependency check fails on a deliberate cross-boundary import on a scratch branch, and passes on main | gate | |
 | Week 1 | A fresh agent session runs the verification skill end to end from a clean checkout; evidence survives cleanup, no process from the run is alive, and doctor fails on a stale build | gate | |
