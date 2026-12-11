@@ -12,6 +12,7 @@ This skill is the procedure for the one-time audit and the phased setup. It is a
 | Skill | Runs | What fires it | Job |
 |---|---|---|---|
 | `software-factory-setup` | once, then at each phase transition and a monthly re-audit | human request | audit, phased setup, installs and wires the suite, readiness gates |
+| `software-factory-planning` | at intake of every approved issue; when a review blocker belongs to another unit; before rethinking a closed PR | the builder picking up an approved issue, a review blocker, a closed PR | splits approved issues into sub-issues, one PR-sized unit each |
 | `software-factory-corrections` | after each PR review or merge; weekly sweep; after long agent sessions | review and merge events, a schedule, a session-end hook, a human | turns repeated corrections into checks whose messages name the fix |
 | `software-factory-pr-gates` | on every agent PR | the agent's own push, a failed or holding gate, a green `check` on an agent PR | prepares evidence, reads failed gates, reviews by evidence and posts the verdict the merge gate reads |
 | `software-factory-garden` | nightly burn-down, weekly everything | a schedule | ratchet burn-down, the comment ban, dead code, drift, the feature map |
@@ -78,7 +79,8 @@ Skill names in backticks that start with `software-factory-` are this suite's. O
 1. Restate the goal and the smallest useful change in two sentences.
 2. Find out: the stacks and package managers, how CI runs, the git host, the agent tools in use, the budget, and which phases the human wants now.
 3. For the suite, also find out: where skills live for the agent tools in use (the project's skills directory, `.agents/skills/` in these examples, or the user's), what will run agents from CI (`scripts/agent-run.sh` wraps it), which agent identities exist (one to author, one to review evidence, one for the outer loop), which people may dispatch a job by hand (`FACTORY_OPERATORS`), how releases are published, the caps for each recurring run (PRs, money, time), and where reports should go.
-4. Say which guardrail actions you expect to need and when you will ask.
+4. Ask the human: "May agents split approved issues into sub-issues without asking?" Record the answer, with who gave it and when, in the setup notes (`docs/factory/setup-notes.md`, or wherever the repo records the human's setup decisions). `software-factory-planning` lets a sub-issue inherit its parent's approval only when that record says yes.
+5. Say which guardrail actions you expect to need and when you will ask.
 
 ## Step 1: Audit
 
@@ -144,7 +146,7 @@ Installing a skill changes nothing by itself. A suite skill runs on its own only
    ```bash
    skills_dir=.agents/skills
    suite_dir=<the folder that holds this skill's folder>
-   for skill in software-factory-setup software-factory-corrections software-factory-pr-gates \
+   for skill in software-factory-setup software-factory-planning software-factory-corrections software-factory-pr-gates \
      software-factory-garden software-factory-health-report software-factory-kill-switch \
      software-factory-release-fuzz; do
      mkdir -p "$skills_dir/$skill"
@@ -159,6 +161,7 @@ Installing a skill changes nothing by itself. A suite skill runs on its own only
 
 | Skill | Wire its trigger | Switch | Needs first |
 |---|---|---|---|
+| `software-factory-planning` | Day 1, step 7: the instruction file names it before any build starts, with its template text and rule table row | none: the builder runs it | the Day 1 exit and the setup notes' answer on splitting |
 | `software-factory-corrections` | Month 1, step 1 | `corrections` in `FACTORY_JOBS` | the Day 1 exit: `check`, the ledger and the rule table exist |
 | `software-factory-pr-gates` | Week 1, step 6: the instruction file and PR template name it; the evidence reviewer in Month 1, step 2, with the merge gate; optional failure trigger after Month 1 | `pr-review` in `FACTORY_JOBS` for the evidence reviewer; `pr-gates` for the optional failure trigger | the PR template and the evidence check; for the reviewer, its own identity |
 | `software-factory-garden` | Month 1, step 3: one PR with the weekly and the nightly schedule | `garden` (weekly, from Month 1) and `garden-nightly` (burn-down, from Stage A) in `FACTORY_JOBS` | ratchets, the comment rule and the verification skill |

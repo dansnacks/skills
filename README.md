@@ -7,6 +7,7 @@ Danny's Claude Code skills.
 | [`ship`](skills/ship/SKILL.md) | Runs a coding task through gates: Design → Plan → Plan review → Build → Simplify → Review → Verify → PR. It stops at an open PR with green CI and a gate report. |
 | [`functional-review`](skills/functional-review/SKILL.md) | A UX review by three fresh reviewers in parallel: dead ends, data that contradicts itself, and users who get stuck. `ship` uses it for user-facing work. |
 | [`software-factory-setup`](skills/factory-setup/software-factory-setup/SKILL.md) | Entry point of the software factory suite. Audits a repo, sets it up in phases so coding agents can do most of the work with high trust, installs the other suite skills and proposes their triggers as PRs. Run once, then at each phase change and a monthly re-audit. [`guide.md`](skills/factory-setup/software-factory-setup/guide.md) is the shared reference with configs, scripts and a worked example. |
+| [`software-factory-planning`](skills/factory-setup/software-factory-planning/SKILL.md) | Turns an approved issue into PR-sized work: sub-issues, one verifiable unit and one PR each, with at most one high-risk area each. Says when sub-issues inherit the parent's approval, and keeps a closed PR counted against the work across splits. Runs at intake, on a review blocker that belongs to another unit, and before rethinking a closed PR. |
 | [`software-factory-corrections`](skills/factory-setup/software-factory-corrections/SKILL.md) | Turns repeated review corrections into checks (types, lint rules, tests) whose messages name the fix. Runs after each PR review or merge, in a weekly sweep, and after long agent sessions. |
 | [`software-factory-pr-gates`](skills/factory-setup/software-factory-pr-gates/SKILL.md) | Acts on the per-PR gates: prepares verification evidence, fixes a failed or holding gate at its cause, and reviews PRs by evidence. Runs on every agent PR. |
 | [`software-factory-garden`](skills/factory-setup/software-factory-garden/SKILL.md) | Scheduled upkeep: burns down ratcheted violations so counts only shrink, enforces the comment ban, removes dead code, refreshes the verification feature map. Runs nightly or weekly. |
@@ -40,6 +41,7 @@ mkdir -p ~/.claude/skills
 ln -s "$PWD/skills/skills/ship" ~/.claude/skills/ship
 ln -s "$PWD/skills/skills/functional-review" ~/.claude/skills/functional-review
 ln -s "$PWD/skills/skills/factory-setup/software-factory-setup" ~/.claude/skills/software-factory-setup
+ln -s "$PWD/skills/skills/factory-setup/software-factory-planning" ~/.claude/skills/software-factory-planning
 ln -s "$PWD/skills/skills/factory-setup/software-factory-corrections" ~/.claude/skills/software-factory-corrections
 ln -s "$PWD/skills/skills/factory-setup/software-factory-pr-gates" ~/.claude/skills/software-factory-pr-gates
 ln -s "$PWD/skills/skills/factory-setup/software-factory-garden" ~/.claude/skills/software-factory-garden
@@ -49,7 +51,7 @@ ln -s "$PWD/skills/skills/factory-setup/software-factory-release-fuzz" ~/.claude
 ln -s "$PWD/skills/skills/learn-taste" ~/.claude/skills/learn-taste
 ```
 
-If you'd rather copy them, copy every skill folder (`cp -R skills/skills/ship skills/skills/functional-review skills/skills/learn-taste skills/skills/factory-setup/* ~/.claude/skills/`) and re-copy after every pull, or Claude keeps loading the old versions. The software factory suite reads `software-factory-setup/guide.md` from its sibling folders, so install all seven together.
+If you'd rather copy them, copy every skill folder (`cp -R skills/skills/ship skills/skills/functional-review skills/skills/learn-taste skills/skills/factory-setup/* ~/.claude/skills/`) and re-copy after every pull, or Claude keeps loading the old versions. The software factory suite reads `software-factory-setup/guide.md` from its sibling folders, so install all eight together.
 
 ### 3. Remove old copies
 

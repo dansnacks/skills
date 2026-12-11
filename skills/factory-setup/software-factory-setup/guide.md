@@ -11,6 +11,7 @@ How to read it:
 | Skill | Runs | Draws on |
 |---|---|---|
 | `software-factory-setup` | once, then at each phase transition and a monthly re-audit; the entry point, which installs the rest and proposes their triggers | (a) to (n), "Phased rollout", the readiness checklists |
+| `software-factory-planning` | at intake of every approved issue, on a review blocker that belongs to another unit, before rethinking a closed PR | (i), (k), (l) |
 | `software-factory-corrections` | after each PR review or merge, a weekly sweep, after long agent sessions | (a), (b) to (e), (h) |
 | `software-factory-pr-gates` | on every agent PR: before each push, when a gate fails or holds it, for evidence review | (i), (j), (k), (l) |
 | `software-factory-garden` | nightly burn-down, weekly upkeep | (b), (c), (e), (f), (g) |
