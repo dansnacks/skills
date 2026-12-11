@@ -1,6 +1,6 @@
 ---
 name: software-factory-pr-gates
-description: Act on the per-PR gates of a software factory. Prepare a PR's verification evidence before pushing, read a failed check, baseline guard, verification smoke, evidence check, formal check or merge gate and fix it at its cause, and review an agent PR by its evidence instead of its diff, posting the verdict on its head commit that the merge gate reads. Run on every agent PR, before each push, whenever a gate fails or holds the PR, when `check` passes on an agent PR, and when asked for an evidence review. Use when opening or updating an agent PR, when a factory CI check is red, when the merge gate says a PR is held, or when an evidence review is due.
+description: Act on the per-PR gates of a software factory. Prepare a PR's verification evidence before pushing, read a failed check, baseline guard, verification smoke, evidence check, formal check or merge gate and fix it at its cause, and review an agent PR by its evidence instead of its diff, returning verdict text for trusted publication on the head commit that the merge gate reads. Run on every agent PR, before each push, whenever a gate fails or holds the PR, when `check` passes on an agent PR, and when asked for an evidence review. Use when opening or updating an agent PR, when a factory CI check is red, when the merge gate says a PR is held, or when an evidence review is due.
 ---
 
 # Software factory PR gates
@@ -17,7 +17,7 @@ Cadence: every agent PR, every push.
 |---|---|---|
 | An agent is about to open a PR or push a new head commit to one | `author` | The instruction file's "Before you push" section and the PR template's Evidence section name this skill. Nothing to schedule. |
 | A required check fails, or the merge gate holds the PR | `fix-gate` | By default the authoring agent watches its own PR (`gh pr checks <n> --watch`) and runs this skill on a failure. Optional, for a failed `check` only: the `fix-gate` job in `.github/workflows/factory-pr-gates.yml` (guide section o), for agent PRs from branches in this repository, behind `pr-gates` in `FACTORY_JOBS`. A held merge gate always stays with the authoring agent: to a trigger, a hold for a human looks the same as a gate that failed closed. |
-| `check` passes on an agent PR, or a human asks for an evidence review | `review` | The `review` job in `.github/workflows/factory-pr-gates.yml` (guide section o): `workflow_run` of `check` with conclusion `success`, for agent PRs from branches in this repository, behind `pr-review` in `FACTORY_JOBS`, running as an identity in `REVIEWER_LOGINS`. A review routine on your agent platform works too, behind the same switch and as the same kind of identity. In a session, a human asks. |
+| `check` passes on an agent PR, or a human asks for an evidence review | `review` | The `review` job in `.github/workflows/factory-pr-gates.yml` (guide section o): `workflow_run` of `check` with conclusion `success`, for agent PRs from branches in this repository, behind `pr-review` in `FACTORY_JOBS`, using a read-only review worker and separate trusted publisher. Platform routines need the same switch and separation. In a session, a human asks. |
 
 The gates it reads (section k): `check` (format, lint with ratchet, types, tests, dependency graph, exceptions), the baseline guard, `verify-smoke`, `evidence`, `merge-gate`, the formal and property checks, and the performance budget. The merge gate never queues an agent PR without an `ok` verdict on its current head, so `software-factory-setup` wires the reviewer job in Month 1, with the merge gate, and the optional failure trigger later, each as a PR; the human turns each on.
 
@@ -35,7 +35,7 @@ Read these first. They override everything below. Every skill in the suite carri
 For this skill:
 
 - **Never merge, never queue auto-merge, never approve your own PR.** Never edit the high-risk list, the identity lists, the switch or the gate to make a PR qualify. The gate reads its rules from the base branch anyway.
-- **The reviewer is never the author.** In `review` mode you act as the reviewer identity; if the PR's author is that identity, stop and report. Only the reviewer job posts a verdict line. In a session, give your review to the human instead; a human approval of the head commit is what clears a hold then.
+- **The reviewer is never the builder.** Verify actual authorship and independent model routing from trusted base policy. The read-only reviewer returns text only. Only a separate trusted publisher with an authorized login distinct from the PR author may submit it. In an interactive session without that handoff, return the text to the human.
 - **Evidence is never edited.** Never paste an evidence line from another commit or a dirty tree, and never change a SHA by hand. Rerun the journey.
 - **Rerunning is not fixing.** Never rerun a failed check until it passes. One rerun to classify a suspected flake is allowed; record the flake and report or fix its cause.
 - **Know when to stop.** After three attempts on the same gate, or when only a human can clear it, stop and hand the PR to a human with what you tried and the evidence. A run the optional trigger started cannot remember earlier runs, so the workflow keeps the count: before starting you, a script step counts its comments marked `pr-gates attempt <n>` on the PR, posts the next one, and starts no fourth attempt. Where the repo caps review rounds and closes a PR that runs out of them, the closed-PR count follows the work across splits, not the issue number (`software-factory-planning`).
@@ -57,6 +57,8 @@ Skill names in backticks that start with `software-factory-` are this suite's. O
 | Verify the real thing | `principle-prove-it-works` | Check the real output directly: the running app, the file on disk, the stored record |
 
 ## Mode `author`: prepare the PR
+
+Repeat planning preflight before opening the PR (setup guide, section j). Stop if the approved scope, budget, available model pair, authenticated identities or merge path cannot be verified.
 
 1. **Pass `check`.** Run the one `check` command until it passes; CI runs the same command. When a rule fires, its message names the fix: fix the cause instead of patching around it.
 2. **Clean the diff.** Run `no-comments`, or the fallback. A comment that explains a workaround means the workaround should not exist.
@@ -99,19 +101,24 @@ First, check the head. Read the PR's current head commit (`gh pr view <n> --json
 2. **Check the journey.** The real user path; the action and the resulting state captured; side effects checked where they land; mocks only at production boundaries; dry-run skips recorded.
 3. **Read the chart before the code.** For a state machine or protocol, review the state chart in user words and the model-check result next to the videos and screenshots.
 4. **Hold risky changes to level 4 or 5.** No safety fact at level 4 or 5, no merge.
-5. **Decide whether a human must read the diff.** Yes when the path is on the high-risk list (auth, payments, permissions, migrations, persistence formats, the guardrail files themselves); when the evidence for the safety fact is below level 4; when the PR introduces a new pattern, since agents will copy it and the first instance deserves the most care; or when a reviewer model raised a point that nobody settled by running something.
+5. **Decide whether a human must read the diff.** Use these defaults unless a current, owner-authorized base-policy exception explicitly covers the trigger (setup guide, section j). A path suspension alone is not a review exception. The sample gate still holds high-risk paths until it independently implements any applicable path exception under section j. Require a human when the path is on the high-risk list (auth, payments, permissions, migrations, persistence formats, the guardrail files themselves); when the evidence for the safety fact is below level 4; when the PR introduces a new pattern, since agents will copy it and the first instance deserves the most care; or when a reviewer model raised a point that nobody settled by running something.
 6. **Judge bot review comments on their merits.** Diverse review panels run one reviewer each on three vendors' models.
-7. **Write the review** to a file, `review.md`. Its first line is exactly `evidence-review: ok` when no human needs to read the diff, or `evidence-review: human` followed by the reasons from step 5. Then what was verified and how, what was not, and unsettled points. End with an Attention section.
-8. **Post the verdict on the commit you read** (the reviewer job only). Read the head once more; if it moved, post nothing. Otherwise submit a comment review bound to that commit:
-
-   ```bash
-   gh api "repos/{owner}/{repo}/pulls/<n>/reviews" -f commit_id=<sha> -f event=COMMENT -F body=@review.md
-   ```
-
-   Never approve or request changes: the merge gate reads only the first line, and only from an identity in `REVIEWER_LOGINS` other than the author, on exactly the head commit. The review reruns the gate. In a session, give `review.md` to the human instead of posting it.
+7. **Return the verdict text** in the trusted gate's format. The sample uses `evidence-review: ok` when no human needs to read the diff, or `evidence-review: human` with reasons. Include what was verified and how, what was not and unsettled points. End with an Attention section. Do not write files or submit the review.
 
 Your review is not a human correction and does not count as one, unless the human has decided that the review agent's blockers count (see "Guardrails" in `software-factory-corrections`); then each blocker in a `human` verdict is a correction and your observations are not, so keep the two apart. Corrections a human makes after reading it reach `software-factory-corrections` either way.
 
+## Publisher handoff (outside review mode)
+
+The trusted publisher rechecks policy, reviewer provenance, author, authenticated login and head. Discard stale results. Check for a prior submission before writing; resolve uncertain outcomes by readback, never blind retry. Pass the unmodified text on stdin:
+
+```bash
+gh api "repos/{owner}/{repo}/pulls/<n>/reviews" -f commit_id="$HEAD_SHA" -f event=COMMENT -F body=@-
+```
+
+Verify the returned login, body and commit. Never approve or request changes. The sample gate reads the first line from a login in `REVIEWER_LOGINS` other than the author on exactly the head commit.
+
+The orchestrator reconciles review rounds and required corrections before further dispatch.
+
 ## Report
 
-End each run with: the PR and its head commit; each gate's state; the verdict you posted, if any, and the commit it names; what you changed and the proof (command and output, or artifact link); what you could not fix and why; and an Attention section with every decision only a human can make. Say "not verified" plainly; never imply a check ran when it did not.
+End each run with: the PR and its head commit; each gate's state; the verdict returned or posted, if any, and the commit it names; what you changed and the proof (command and output, or artifact link); what you could not fix and why; and an Attention section with every decision only a human can make. Say "not verified" plainly; never imply a check ran when it did not.
