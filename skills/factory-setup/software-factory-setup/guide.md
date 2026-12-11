@@ -132,9 +132,25 @@ The policy, `.github/factory-policy.json`, holds every number they share: the wi
   "minSample": 30,
   "windowsDays": [7, 28, 30, 90],
   "monitor": { "cohort": "agent-auto", "days": 7, "maxRate": 1.0, "maxReverted": 1 },
-  "reviewLoad": { "days": 30, "types": ["inline", "conversation", "review-body"] }
+  "reviewLoad": { "days": 30, "types": ["inline", "conversation", "review-body"] },
+  "dispatch": {
+    "routes": [{"builder": "provider-a/model-a", "reviewer": "provider-b/model-b"}],
+    "identities": {
+      "agents": ["build-bot", "review-bot"],
+      "openers": ["build-bot"],
+      "publishers": ["review-bot"],
+      "autoMergeAuthors": []
+    },
+    "maxRounds": 3,
+    "maxClosedAttempts": 2,
+    "exceptions": []
+  }
 }
 ```
+
+For unattended operation (section j), replace the sample routes with approved provider/model pairs. Reject unknown builders, ambiguous routes and self-review. Each optional exception must specify `ownerDecision`, `evidenceUrl`, `scope` (target branch, trigger and paths) and `expiresAt` (UTC timestamp). Validate the owner evidence and scope; never treat a missing expiry as permanent permission.
+
+The base policy wins. `AGENT_LOGINS`, `REVIEWER_LOGINS` and `AUTOMERGE_LOGINS` in the sample workflows are mirrors of `dispatch.identities.agents`, `.publishers` and `.autoMergeAuthors`, respectively. Check exact set equality in trusted CI and at runtime before dispatch, publication and merge. Fail closed on missing values or drift; do not union the lists. Require disjoint opener and publisher sets, both subsets of agents in the sample, and restrict auto-merge authors to openers. Recheck actual author and publisher membership and separation at the gate. The variable-only examples in sections k and o omit this validation: install it before enabling unattended jobs, including a required check independent of any login-filtered trigger. Test by changing just one mirror and by making the author a publisher; both must block.
 
 The exporter, `scripts/export-merged-prs.sh`, pulls the records one day at a time, so no single query reaches GitHub search's cap of 1,000 results, removes duplicates, and fails instead of returning a partial list (`date -d` is GNU; use `date -v` on macOS):
 
@@ -2061,7 +2077,7 @@ Notes on the gate:
 - For human authors, the gate enforces only the exception rule; CODEOWNERS covers their high-risk paths. An approval counts only when it is the reviewer's latest verdict (a later change request cancels it), was given on the exact head commit, and comes from someone other than the author and outside the agent list, with an `OWNER`, `MEMBER` or `COLLABORATOR` association. Narrow that if org members without write access can review. Confirm on a test PR that an approval reruns the gate and turns it green.
 - Agents never merge PRs themselves; the gate is the only thing that queues their merges.
 - Keep it on `pull_request` for same-repo branches; do not move it to `pull_request_target` with a checkout of the PR head. Pushes made with the default `GITHUB_TOKEN` do not start new workflow runs, so if anything must run on the resulting push to main, queue the merge with a GitHub App token, and add the app's login to `AUTOMATION_LOGINS` for the revert scripts.
-- Turning auto-merge on, by filling `AUTOMERGE_LOGINS` and setting `AGENT_AUTOMERGE` to `on`, is a human decision; see the readiness checklists.
+- Turning auto-merge on is a human decision. Review the base policy’s `autoMergeAuthors` change, synchronize `AUTOMERGE_LOGINS`, verify the mirrors, then set `AGENT_AUTOMERGE` to `on`; see the readiness checklists.
 - When the gate holds an agent PR, `software-factory-pr-gates` reads the reasons and does what an agent can: split an oversized PR, remove an exception by fixing its cause, wait for the evidence review, or hand the PR to a human with its evidence. When the gate fails closed, it reports to a human instead.
 
 #### Revert-rate monitoring and the kill switch

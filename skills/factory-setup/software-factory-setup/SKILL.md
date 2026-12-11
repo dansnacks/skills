@@ -5,7 +5,7 @@ description: Entry point of the software factory suite. Audit a repository and s
 
 # Software factory setup
 
-Implement the trusted policy and preflight in guide section j before unattended dispatch. Treat the role table as defaults, not a second configuration.
+Implement the trusted policy in guide section a and preflight in section j before unattended dispatch. Treat the role table as defaults and the three workflow login lists as checked mirrors of base policy, never independent configuration. Verify identity separation again at the merge gate.
 
 This skill is the procedure for the one-time audit and the phased setup. It is also the entry point of a suite of skills that keep the factory running afterwards, each fired by its own trigger. The shared reference, `guide.md` in this folder, has the reasoning, configs, scripts and a worked example; section letters such as (k) refer to it.
 
