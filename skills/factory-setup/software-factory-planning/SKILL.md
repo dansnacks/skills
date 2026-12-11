@@ -11,6 +11,8 @@ Part of the software factory suite; `software-factory-setup` installs it. Shared
 
 Terms: the tracker is wherever the repo's issues live. The approved label marks an issue the human approved for building. A parent issue holds the approved scope; a sub-issue is one PR-sized unit inside it. A high-risk area is one directory or concern on the merge gate's high-risk list, such as payments or migrations. The closed-PR budget is how many PRs the repo lets one piece of work close unmerged before it must be split or brought to the human.
 
+The setup notes record two answers from the human, each in their own words: the split grant, whether agents may split approved issues into sub-issues without asking, and the inheritance grant, whether sub-issues wholly inside an approved parent inherit its approval. They are separate permissions. A missing answer counts as no.
+
 ## Trigger and cadence
 
 | What fires it | Mode | How it is wired |
@@ -34,9 +36,13 @@ For this skill:
 
 - **Splitting never adds scope.** A sub-issue holds only what its parent already holds. Anything new is a proposal for the human, never a sub-issue.
 - **Splitting never resets a budget.** See "The closed-PR budget follows the work".
-- **Sub-issues inherit approval only where the human said so.** Without that decision in the setup notes, ask the human before a builder starts on any sub-issue.
+- **Split only with the split grant.** Without it, propose the split on the parent issue and wait for the human.
+- **Build a sub-issue only once it is approved,** through the inheritance grant or by the human directly. Without either, ask.
+- **Open no PR past the closed-PR budget.** At the limit, the work goes to the human.
 
 ## When to split
+
+An approved issue that already holds one verifiable unit, with at most one high-risk area, is the unit. Build it; never split it again. Every sub-issue this skill writes is such a unit.
 
 At `intake`, before any builder starts, split the parent when it:
 
@@ -46,9 +52,11 @@ At `intake`, before any builder starts, split the parent when it:
 
 At `blocker`, a review blocker that belongs to another unit becomes a new sub-issue, not a bigger PR. Fix in this PR only what its own unit needs, and say in the PR which blocker went to which sub-issue.
 
-At `rethink`, a PR closed under the repo's round limit that mixed units is split before anything is rebuilt. Each unit gets its own sub-issue and its own fresh PR.
+At `rethink`, a PR closed under the repo's round limit that mixed units is split before anything is rebuilt. Each unit gets its own sub-issue, which carries the closed PR. A replacement PR follows only where the budget check allows it.
 
 ## How to split
+
+Check the split grant first. Without it, comment the proposed split on the parent issue, written as in the steps below, and stop until the human answers. With it, create the sub-issues.
 
 1. **One sub-issue per verifiable unit.** Each maps to exactly one PR and holds at most one high-risk area.
 2. **Write each one so a builder needs nothing else:** scope, the tests that must fail first, and done-when criteria, each copied or narrowed from the parent. Never widen them.
@@ -57,31 +65,41 @@ At `rethink`, a PR closed under the repo's round limit that mixed units is split
 
 ## Approval inheritance
 
-A sub-issue wholly inside an approved parent's scope inherits the parent's approval, but only where the repo's human has granted this in their own words, recorded in the repo's setup notes. Then the agent gives the sub-issue the approved label and cites the parent and that record in a comment. Anything outside the parent's scope still goes through a proposal, however it was found.
+With the inheritance grant, a sub-issue wholly inside an approved parent's scope inherits the parent's approval: the agent gives it the approved label and cites the parent and the grant in a comment. Without the grant, no sub-issue is built until the human approves it: ask on the sub-issue and wait. Either way, anything outside the parent's scope goes through a proposal, however it was found.
 
 ## The closed-PR budget follows the work
 
 The budget counts closed PRs against the work, not the issue number. A sub-issue that re-attempts work a closed PR attempted starts with that PR counted against it, so splitting never resets the count. When work from one closed PR lands in several sub-issues, each of them carries that closed PR. Name the carried PRs in the sub-issue's first comment.
 
+Before opening any PR for a sub-issue that carries closed PRs, compare the carried count with the repo's limit. Below it, build. At it, open no PR: follow the repo's escalation rule, which by default is to bring the work to the human with the closed PRs, their reviews and what you would try next.
+
 ## Template text for a repo's instruction file
 
-Add this to the instruction file, adapted to the repo's tracker and terms:
+Add this to the instruction file, adapted to the repo's tracker and terms. Fill each `<...>` from the setup notes, and pick the line that matches each recorded answer; a missing answer takes the "no" line.
 
 ```markdown
 ## Planning
 
-- Before any build starts, split an approved issue into sub-issues, one per verifiable unit and one PR each, with at most one high-risk area each (`software-factory-planning`).
+- An approved issue that holds one verifiable unit, with at most one high-risk area, is the unit: build it, and never split it again.
+- An approved issue that holds more than one unit, mixes high-risk paths with other paths, or touches more than one high-risk area is split into sub-issues, one per verifiable unit and one PR each, with at most one high-risk area each (`software-factory-planning`).
+- <split grant line>
+- <inheritance grant line>
+- New scope goes through a proposal, never a sub-issue.
 - A review blocker that belongs to another unit becomes a new sub-issue, not a bigger PR.
-- A sub-issue wholly inside its approved parent's scope inherits the approval <only if the human granted this: "(granted by <human>, <date>, in the setup notes)">. New scope goes through a proposal.
-- The closed-PR budget follows the work: a sub-issue that re-attempts closed work keeps that work's closed-PR count.
+- The closed-PR budget follows the work: a sub-issue that re-attempts closed work keeps that work's closed-PR count. Before opening its PR, compare the count with the limit; at the limit, open no PR and bring the work to <human>.
 ```
+
+| Answer | Split grant line | Inheritance grant line |
+|---|---|---|
+| yes | Agents split approved issues without asking (<human>, <date>: "<their words>"). | A sub-issue wholly inside its approved parent's scope inherits the approval (<human>, <date>: "<their words>"). |
+| no, or missing | Agents propose the split on the parent issue and split only once <human> approves it. | A sub-issue does not inherit its parent's approval: it is built only once <human> approves it. |
 
 And this row in the rule table:
 
 | Rule | Enforced by | Fix named in the message |
 |---|---|---|
-| Milestones split into sub-issues per PR-sized unit; sub-issues inherit approval only inside the parent's scope; closed-PR budget follows the work | judgment (review agent) | |
+| Approved issues split into sub-issues per PR-sized unit, and a PR-sized issue is never split again; agents split and sub-issues inherit approval only as the setup notes grant; the closed-PR budget follows the work | judgment (review agent) | |
 
 ## Report
 
-End each run with: the parent issue; each sub-issue with its unit, high-risk area if any, order, and the closed PRs it carries; where the approval came from for each; anything left out as new scope and the proposal filed for it; and an Attention section with every decision only the human can make.
+End each run with: the parent issue; the split and inheritance grants as the setup notes record them; each sub-issue with its unit, high-risk area if any, order, and the closed PRs it carries; where the approval came from for each; any work held at the closed-PR budget; anything left out as new scope and the proposal filed for it; and an Attention section with every decision only the human can make.

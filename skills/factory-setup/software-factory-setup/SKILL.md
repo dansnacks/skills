@@ -79,7 +79,7 @@ Skill names in backticks that start with `software-factory-` are this suite's. O
 1. Restate the goal and the smallest useful change in two sentences.
 2. Find out: the stacks and package managers, how CI runs, the git host, the agent tools in use, the budget, and which phases the human wants now.
 3. For the suite, also find out: where skills live for the agent tools in use (the project's skills directory, `.agents/skills/` in these examples, or the user's), what will run agents from CI (`scripts/agent-run.sh` wraps it), which agent identities exist (one to author, one to review evidence, one for the outer loop), which people may dispatch a job by hand (`FACTORY_OPERATORS`), how releases are published, the caps for each recurring run (PRs, money, time), and where reports should go.
-4. Ask the human: "May agents split approved issues into sub-issues without asking?" Record the answer, with who gave it and when, in the setup notes (`docs/factory/setup-notes.md`, or wherever the repo records the human's setup decisions). `software-factory-planning` lets a sub-issue inherit its parent's approval only when that record says yes.
+4. Ask the human two separate questions: "May agents split approved issues into sub-issues without asking?" and "Do sub-issues wholly inside an approved parent inherit its approval?" Record each answer in the human's own words, with who gave it and when, in the setup notes (`docs/factory/setup-notes.md`, or wherever the repo records the human's setup decisions). `software-factory-planning` splits only on a yes to the first and builds a sub-issue without asking only on a yes to the second; a missing answer counts as no.
 5. Say which guardrail actions you expect to need and when you will ask.
 
 ## Step 1: Audit
@@ -161,7 +161,7 @@ Installing a skill changes nothing by itself. A suite skill runs on its own only
 
 | Skill | Wire its trigger | Switch | Needs first |
 |---|---|---|---|
-| `software-factory-planning` | Day 1, step 7: the instruction file names it before any build starts, with its template text and rule table row | none: the builder runs it | the Day 1 exit and the setup notes' answer on splitting |
+| `software-factory-planning` | Day 1, step 8: its planning section and rule table row go into the instruction file | none: the builder runs it | the suite installed (Day 1, step 7), the rule table (Day 1, step 5) and both setup answers (Step 0) |
 | `software-factory-corrections` | Month 1, step 1 | `corrections` in `FACTORY_JOBS` | the Day 1 exit: `check`, the ledger and the rule table exist |
 | `software-factory-pr-gates` | Week 1, step 6: the instruction file and PR template name it; the evidence reviewer in Month 1, step 2, with the merge gate; optional failure trigger after Month 1 | `pr-review` in `FACTORY_JOBS` for the evidence reviewer; `pr-gates` for the optional failure trigger | the PR template and the evidence check; for the reviewer, its own identity |
 | `software-factory-garden` | Month 1, step 3: one PR with the weekly and the nightly schedule | `garden` (weekly, from Month 1) and `garden-nightly` (burn-down, from Stage A) in `FACTORY_JOBS` | ratchets, the comment rule and the verification skill |
@@ -180,6 +180,7 @@ Steps:
 5. **Trim the instruction file.** Run `no-prose`, or the fallback. Add a rule table: `Rule | Enforced by | Fix named in the message`.
 6. **Guardrail ownership.** Draft CODEOWNERS entries for the guardrail files (lint config, baselines, CI, scripts, the instruction file, the verification skill and the suite's skills directory) and every high-risk product path. This changes review requirements, so the human approves and merges it.
 7. **Install the suite.** Copy the suite's skills into the skills directory in one guardrail-only PR ("Install and wire the suite", steps 1 and 2). This wires no trigger and turns nothing on.
+8. **Wire planning.** In one guardrail-only PR, add the planning section from `software-factory-planning` ("Template text for a repo's instruction file") to the instruction file, with the lines that match the two answers recorded in Step 0, and its row to the rule table. From then on, every approved issue goes through the skill before a build starts. The human merges it.
 
 How to prove:
 

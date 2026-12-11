@@ -2429,6 +2429,7 @@ The procedures in this guide run as a suite of skills, and each one fires at its
 | Skill | What fires it | Cadence | Switch | Wired in |
 |---|---|---|---|---|
 | `software-factory-setup` | a human | once, then each phase transition and a monthly re-audit | none | |
+| `software-factory-planning` | a builder picking up an approved issue, a review blocker outside the PR's unit, a PR closed after its last review round | every approved issue | none | Day 1, when the instruction file gains its planning section |
 | `software-factory-corrections` | a review submitted, a PR merged (reverts included), a schedule, a session-end hook | after each PR review or merge; weekly sweep | `corrections` in `FACTORY_JOBS` | Month 1 |
 | `software-factory-pr-gates` | the agent's own push, a failed or holding gate, a green `check` on an agent PR (evidence review) | every agent PR | `pr-review` in `FACTORY_JOBS` for the evidence reviewer; `pr-gates` for the optional trigger on a failed `check` | Week 1; the evidence reviewer in Month 1, with the merge gate |
 | `software-factory-garden` | a schedule | weekly from Month 1; nightly burn-down from Stage A | `garden` (weekly) and `garden-nightly` in `FACTORY_JOBS` | Month 1, both schedules in one PR |
