@@ -74,6 +74,10 @@ The budget counts closed PRs against the work, not the issue number. A sub-issue
 
 Before opening any PR for a sub-issue that carries closed PRs, compare the carried count with the repo's limit. Below it, build. At it, open no PR: follow the repo's escalation rule, which by default is to bring the work to the human with the closed PRs, their reviews and what you would try next.
 
+## Dispatch preflight
+
+Before dispatch and again before PR creation, apply the trusted base policy (setup guide, section j). Recheck approval, dependencies, carried closures, switches, provider availability, independent model routing, distinct authorized opener and publisher logins and a viable merge path. On restart reconcile live tracker, PR and worker state before assigning anything. Record a hold once with its evidence and next decision; continue unrelated eligible work unless the kill switch or a disabled `FACTORY_JOBS` entry stops it. Recheck grant expiry; missing, expired or unverifiable grants restore the conservative defaults.
+
 ## Template text for a repo's instruction file
 
 Add this to the instruction file, adapted to the repo's tracker and terms. Fill each `<...>` from the setup notes, and pick the line that matches each recorded answer; a missing answer takes the "no" line.

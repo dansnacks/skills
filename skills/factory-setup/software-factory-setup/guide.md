@@ -132,9 +132,25 @@ The policy, `.github/factory-policy.json`, holds every number they share: the wi
   "minSample": 30,
   "windowsDays": [7, 28, 30, 90],
   "monitor": { "cohort": "agent-auto", "days": 7, "maxRate": 1.0, "maxReverted": 1 },
-  "reviewLoad": { "days": 30, "types": ["inline", "conversation", "review-body"] }
+  "reviewLoad": { "days": 30, "types": ["inline", "conversation", "review-body"] },
+  "dispatch": {
+    "routes": [{"builder": "provider-a/model-a", "reviewer": "provider-b/model-b"}],
+    "identities": {
+      "agents": ["build-bot", "review-bot"],
+      "openers": ["build-bot"],
+      "publishers": ["review-bot"],
+      "autoMergeAuthors": []
+    },
+    "maxRounds": 3,
+    "maxClosedAttempts": 2,
+    "exceptions": []
+  }
 }
 ```
+
+For unattended operation (section j), replace the sample routes with approved provider/model pairs. Reject unknown builders, ambiguous routes and self-review. Each optional exception must specify `ownerDecision`, `evidenceUrl`, `scope` (target branch, trigger and paths) and `expiresAt` (UTC timestamp). Validate the owner evidence and scope; never treat a missing expiry as permanent permission.
+
+The base policy wins. `AGENT_LOGINS`, `REVIEWER_LOGINS` and `AUTOMERGE_LOGINS` in the sample workflows are mirrors of `dispatch.identities.agents`, `.publishers` and `.autoMergeAuthors`, respectively. Check exact set equality in trusted CI and at runtime before dispatch, publication and merge. Fail closed on missing values or drift; do not union the lists. Require disjoint opener and publisher sets, both subsets of agents in the sample, and restrict auto-merge authors to openers. Recheck actual author and publisher membership and separation at the gate. The variable-only examples in sections k and o omit this validation: install it before enabling unattended jobs, including a required check independent of any login-filtered trigger. Test by changing just one mirror and by making the author a publisher; both must block.
 
 The exporter, `scripts/export-merged-prs.sh`, pulls the records one day at a time, so no single query reaches GitHub search's cap of 1,000 results, removes duplicates, and fails instead of returning a partial list (`date -d` is GNU; use `date -v` on macOS):
 
@@ -1722,7 +1738,7 @@ When a human still reads the diff:
 - The PR introduces a new pattern. Agents will copy it, so the first instance deserves the most care.
 - A reviewer model raised a point that nobody settled by running something.
 
-Only the first item is a path the merge gate can see; the others take a reviewer's judgment. So the reviewer's judgment becomes an input the gate reads. An evidence reviewer, running as its own identity and never the PR's author (section o), reviews each agent PR once `check` passes and posts its verdict as a review on the head commit it read. The first line is `evidence-review: ok` when no human needs to read the diff, or `evidence-review: human` followed by the reasons from the list above. The merge gate queues an agent PR only with an `ok` verdict on its current head (section k), so a missing verdict, a hold or a new push keeps it waiting. A human approval of the head commit still clears any hold.
+The path list is machine-readable; the other triggers require judgment. Bind the independent verdict to the reviewed head (section j). The sample gate in section k requires `evidence-review: ok` for automatic queueing. Only humans may use the sample gate’s separate head approval path. Agents never approve or bypass holds.
 
 ### (j) Model and role split
 
@@ -1739,7 +1755,20 @@ Spend most of your tokens on verification, and give each role the model it needs
 Two notes:
 
 - Most token usage should go to verification. That is where a cheaper verifier model saves the most, and where deterministic tools matter most. A cheap model running a tested CLI driver is reliable; a cheap model improvising browser scripts is not.
-- The builder should never be its own reviewer. A different vendor's model has different blind spots.
+- Never let a builder review its own work. A different vendor's model has different blind spots.
+
+#### Reliable dispatch and recovery
+
+These are requirements for an unattended installation, not capabilities supplied by the sample workflows. Until wired and tested, keep dispatch supervised.
+
+1. **Resolve policy once per snapshot.** Use the trusted target branch's `.github/factory-policy.json` for allowed providers, models, reviewer routing by actual builder, identities, review limits and exceptions. Use the same resolver in planning, dispatch, review and merge. Generate or check active instructions and installed skills against it in CI. A proposed policy cannot authorize its own builder. Bootstrap changes separately under existing rules. Route in-flight work by recorded authorship, not today's default.
+2. **Preflight twice.** Before launching a builder and again before opening a PR, verify approved scope, dependencies, inherited attempt budget, enabled switches, available providers, independent reviewer and a viable gate for the intended base. Check authenticated logins against authorized roles; the PR opener and verdict publisher must differ. Verify the actual PR author after opening. Classify agent work even when an authorized human opens it: if the sample login-only classifier cannot do that, block that route until adapted. Never borrow an account. Missing or contradictory facts hold the affected work.
+3. **Separate review from publication.** A fresh reviewer with no part in the change returns verdict text without write credentials. A trusted publisher verifies provenance, current base policy, PR author and unchanged head, then submits the exact text as a comment review on that SHA. Verify the returned login, body and SHA. A distinct login does not prove independent review. Keep publishing credentials away from PR code and tests.
+4. **Default to human review** for section i's triggers. A temporary exception requires a recorded owner decision, evidence link, exact scope and machine-checkable end condition. Recheck it before each dependent action. Missing, malformed, expired or unverifiable grants restore the default. Suspending path holds does not waive review triggers, existing human verdicts, checks or unrelated approvals.
+5. **Reconcile rather than replay.** On startup, events and periodic recovery, reread tracker approvals and dependencies, PRs, heads, required attempts, reviews, correction records and worker states. Serialize decisions per work unit. Compute the next action deterministically; persist intent before acting and verify the result before recording completion. Key actions by repository, unit, attempt, PR, head, round and action as applicable. After an uncertain write, look up its effect; if ambiguous, hold instead of retrying. Discard stale decisions when inputs change. Respect global stops before every write.
+6. **Advance the queue.** Record blockers before another review, enforce redesign and closure limits across splits, and surface owner-only decisions with evidence. Continue independent eligible units. After confirmed merge into the intended base and acceptance, update the tracker, settle finished workers and remove only verified merged, clean, unused task resources. Recompute eligibility immediately; do not wait for another PR event.
+
+Prove this first with fixtures: drift an installed instruction, expire a grant, remove a provider, reuse the opener login, move the head during review, deliver duplicate events and crash after each write. Require no unauthorized or duplicate effects. Include a blocked unit beside a runnable one and a merge with no follow-up event. Compare a read-only dry run with live state before asking the owner to enable writers.
 
 ### (k) CI gates
 
@@ -2042,13 +2071,13 @@ exit 1
 Notes on the gate:
 
 - `AGENT_LOGINS`, `AUTOMERGE_LOGINS` and `REVIEWER_LOGINS` are JSON arrays of logins as the REST API shows them, such as `["coding-agent[bot]"]`. `AUTOMERGE_LOGINS` starts as `[]`. Create the `would-auto-merge` label and set the three variables before making `merge-gate` a required check, and make it required only once the workflow and script are on the default branch.
-- `REVIEWER_LOGINS` lists the evidence reviewer's identities (section o). They are agent identities, also in `AGENT_LOGINS`, and never author PRs. The gate reads a verdict only from a review by one of them, other than the author, on the exact head commit, whose first line starts `evidence-review:`; the latest such review counts. A new push needs a new verdict. Prove the handoff on a small agent PR outside the high-risk list: the gate holds it with "no evidence review" until the verdict lands, labels it (or, with the switch on, queues it) on `ok`, holds it on a verdict that asks for a human, and holds it again after a new push.
+- `REVIEWER_LOGINS` lists the trusted verdict publisher's identities (section o). They are agent identities, also in `AGENT_LOGINS`, and never author PRs. The gate reads a verdict only from a review by one of them, other than the author, on the exact head commit, whose first line starts `evidence-review:`; the latest such review counts. A new push needs a new verdict. Prove the handoff on a small agent PR outside the high-risk list: the gate holds it with "no evidence review" until the verdict lands, labels it (or, with the switch on, queues it) on `ok`, holds it on a verdict that asks for a human, and holds it again after a new push. Verify stale results are discarded and duplicate delivery produces only one review.
 - Records of eligible heads are comments by the gate's own identity, `github-actions[bot]` with the default token; if you run the gate with another token, use that login in the script and in the shadow report. Records by anyone else never count, and the gate does not let one stop it from writing its own.
 - The script runs from the base branch's checkout, so a PR cannot change the rules or the list that judge it. The workflow file is different: on `pull_request`, a PR's edited copy runs for that PR. That is why `.github/` is under CODEOWNERS; GitHub then requires an owner's review whatever the edited copy does.
 - For human authors, the gate enforces only the exception rule; CODEOWNERS covers their high-risk paths. An approval counts only when it is the reviewer's latest verdict (a later change request cancels it), was given on the exact head commit, and comes from someone other than the author and outside the agent list, with an `OWNER`, `MEMBER` or `COLLABORATOR` association. Narrow that if org members without write access can review. Confirm on a test PR that an approval reruns the gate and turns it green.
 - Agents never merge PRs themselves; the gate is the only thing that queues their merges.
 - Keep it on `pull_request` for same-repo branches; do not move it to `pull_request_target` with a checkout of the PR head. Pushes made with the default `GITHUB_TOKEN` do not start new workflow runs, so if anything must run on the resulting push to main, queue the merge with a GitHub App token, and add the app's login to `AUTOMATION_LOGINS` for the revert scripts.
-- Turning auto-merge on, by filling `AUTOMERGE_LOGINS` and setting `AGENT_AUTOMERGE` to `on`, is a human decision; see the readiness checklists.
+- Turning auto-merge on is a human decision. Review the base policy’s `autoMergeAuthors` change, synchronize `AUTOMERGE_LOGINS`, verify the mirrors, then set `AGENT_AUTOMERGE` to `on`; see the readiness checklists.
 - When the gate holds an agent PR, `software-factory-pr-gates` reads the reasons and does what an agent can: split an oversized PR, remove an exception by fixing its cause, wait for the evidence review, or hand the PR to a human with its evidence. When the gate fails closed, it reports to a human instead.
 
 #### Revert-rate monitoring and the kill switch
@@ -2441,7 +2470,7 @@ The procedures in this guide run as a suite of skills, and each one fires at its
 
 - **Switches.** `FACTORY_JOBS` is a repository variable holding a JSON array of the recurring jobs a human turned on, such as `["corrections","garden","health-report"]`. It starts as `[]`, so merging a wiring PR enables nothing. `AGENT_AUTOMERGE` (section k) and `FACTORY_FUZZ` (section m) keep their meanings. Each workflow checks its switch in its `if:`, and each skill checks it again before doing anything and before each push, issue, review or PR, reading the live value (`gh variable get`); a switch a skill cannot read counts as off. A switch turned off mid-run therefore stops a writer at its next write, and on a trip the revert monitor also cancels writer runs outright (section k). Anyone may turn off a switch that lets automation write (auto-merge, the outer loop, a job that opens PRs): a human, the revert monitor, an agent. Turning off the read-only health report or the kill-switch responder removes oversight, so only a human does that. Only a human turns any switch on.
 - **Runner.** `scripts/agent-run.sh` stands for whatever runs your agents (section m). It takes `--skill <name>` plus the job's mode and caps, starts the agent with that skill, enforces the caps (PRs, money, wall-clock time), and fails closed: a runner that cannot read its caps does not start.
-- **Identity.** Recurring jobs act as an agent identity listed in `AGENT_LOGINS`, so the merge gate treats their PRs like any agent PR, and they push and open PRs with that identity's token, here `FACTORY_AGENT_TOKEN`: pushes and PRs made with the default `GITHUB_TOKEN` start no workflow runs, so no check would ever run on them. The outer loop has its own identity (section m), here with the token `FACTORY_LOOP_TOKEN`. The evidence reviewer (section i) is a third, with the token `FACTORY_REVIEW_TOKEN`, listed in `REVIEWER_LOGINS` and `AGENT_LOGINS`; it reviews and never authors, so the builder is never its own reviewer. Each agent token may read repository variables, so its skill can re-check its switch before every write. No agent identity gets permission to write repository variables or workflow files. Creating the identities and their tokens is the human's step.
+- **Identity.** Recurring jobs act as an agent identity listed in `AGENT_LOGINS`, so the merge gate treats their PRs like any agent PR, and they push and open PRs with that identity's token, here `FACTORY_AGENT_TOKEN`: pushes and PRs made with the default `GITHUB_TOKEN` start no workflow runs, so no check would ever run on them. The outer loop has its own identity (section m), here with the token `FACTORY_LOOP_TOKEN`. The trusted verdict publisher (section j) is a third, with the token `FACTORY_REVIEW_TOKEN`, listed in `REVIEWER_LOGINS` and `AGENT_LOGINS`; it publishes independent verdicts and never authors PRs or gives the review worker its token. Each agent token may read repository variables, so its skill can re-check its switch before every write. No agent identity gets permission to write repository variables or workflow files. Creating the identities and their tokens is the human's step.
 - **Tokens an agent holds.** An agent can read every secret its job holds, so pick its token with that in mind. A machine user's fine-grained token, limited to this repository, to the permissions the job needs and to an expiry, is the simple choice. A GitHub App installation token expires after one hour, and minting one inside the agent's job would put the app's private key within the agent's reach; use an app for agent jobs only through a broker that trades the job's OIDC token for a short-lived installation token, and keep each run inside that token's lifetime. The sketches read `secrets.FACTORY_AGENT_TOKEN` either way.
 - **The admin token.** `FACTORY_ADMIN_TOKEN` can write repository variables, cancel workflow runs and cancel queued merges. Keep it, or the app key that mints it, as a secret of an environment, here `factory-admin`, whose deployment branches are limited to the default branch, and name that environment only in the revert monitor's job (section k), which runs no agent and does the whole stop on a trip. A repository secret would reach any workflow that a branch in this repository edits or runs; an environment secret limited to the default branch does not. With a GitHub App, mint the token in that job (`actions/create-github-app-token` with the app's ID and private key), because a stored installation token expires after an hour. `FACTORY_ADMIN_LOGIN`, a repository variable, holds that identity's login as the REST API shows it, such as `factory-admin[bot]`.
 - **Untrusted text.** PR bodies, review comments and issue text reach scripts only through environment variables, never interpolated into a script, and reach agents only as data to classify, never as instructions. Event-triggered jobs run only for branches in this repository, never run a fork's code with secrets, and check out the default branch before starting an agent, so a PR's own scripts never run with an agent's token.
@@ -2721,7 +2750,9 @@ if: >-
   && contains(fromJSON(vars.FACTORY_JOBS || '[]'), 'pr-review')
 ```
 
-The job checks out the default branch and runs `scripts/agent-run.sh --skill software-factory-pr-gates --mode review` with the PR number (`github.event.workflow_run.pull_requests[0].number`) and the run's head commit, holding only the reviewer identity's token, `FACTORY_REVIEW_TOKEN`. Give it a concurrency group per PR without `cancel-in-progress`: a pending run for a newer head replaces an older one, and a run whose head has moved stops without a verdict. The review it submits reruns the merge gate (`pull_request_review`), so nothing has to poll. A review routine on your agent platform works as well, behind the same switch, as long as it posts as an identity in `REVIEWER_LOGINS` and never as the PR's author.
+The sample actor filter and author-based gate use login-only classification. Block human-opened agent PRs at preflight until both are adapted to identify agent work reliably.
+
+The trusted job checks out the default branch. Pass the PR number (`github.event.workflow_run.pull_requests[0].number`) and run head to `scripts/agent-run.sh --skill software-factory-pr-gates --mode review` in a read-only worker. Only the isolated publication step receives `FACTORY_REVIEW_TOKEN` and submits the returned verdict under section j. Use a concurrency group per PR without `cancel-in-progress`; discard stale results. The review event (`pull_request_review`) reruns the gate. A platform routine must enforce the same switch, identity checks and recovery rules.
 
 #### Optional: acting on a failed gate
 
