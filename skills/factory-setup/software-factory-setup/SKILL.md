@@ -45,7 +45,7 @@ The per-PR checks themselves (`check`, the baseline guard, verification smoke, t
 Read these first. They override everything below. Every skill in the suite carries the same six.
 
 1. **Ask before anything irreversible or outward-facing.** Never do these without the human's explicit approval in this session: deploys or releases; force-push or history rewrites on shared branches; enabling auto-merge, or merging a PR yourself (the merge gate queues agent merges); changing branch protection, rulesets, required checks or CODEOWNERS; turning on scheduled or release-triggered agents; deleting data, including data directories you did not create; messaging users or customers; spending more than the agreed budget; creating tokens or granting permissions. Prepare these as PRs or written proposals. The human flips the switch.
-2. **One PR per verifiable unit.** One rule, one boundary, one skill, or one cleanup batch per PR. Each PR carries its own proof.
+2. **One PR per verifiable unit.** One rule, one boundary, one skill, or one cleanup batch per PR. Each PR carries its own proof (see `software-factory-pr-gates` for sizing and verification-batching rules).
 3. **Never weaken a check to make it pass.** No lowering severities, widening ignores, raising baselines, skipping or quarantining tests, mocking the thing under test, or shortening a verification journey. Exceptions need an inline reason, an expiry and human approval. If a check is wrong, say so and fix the check in its own PR.
 4. **Findings stay findings.** If verification finds a product bug, report it. Do not change the harness or the property to hide it.
 5. **Prove, don't assert.** A check counts once you have seen it fail on a real past violation and pass on main; when the repo has no such history, a labeled fixture that reproduces the mistake as it was seen stands in. A skill counts once it has run end to end. Proxies do not count: "it compiles", self-reports, file timestamps, cached output. A number you could not measure is `unavailable`, never zero.
@@ -109,8 +109,8 @@ Score each dimension:
 
 | ID | Dimension | What 3 looks like |
 |---|---|---|
-| A1 | One check command | `check` runs format, lint, types, tests and the dependency graph; CI runs the same command |
-| A2 | One supported way | each common concern has one way; legacy ways deleted or fenced |
+| A1 | One check command | `check` runs format, lint, types, tests and the dependency graph; CI runs the same command; every test file is run by some CI job, and CI fails when a suite exists that no job discovers (database and integration suites included) |
+| A2 | One supported way | each common concern has one way; legacy ways deleted or fenced; values that come from an outside service (instrument or asset names, amounts, IDs, signing domains) are defined in one module, banned as literals elsewhere, and pinned by contract tests against that service's documented shape; user journeys that span several screens are scored as one joined flow, not as separate pieces |
 | A3 | Boundaries | directory names encode where code runs; a dependency-graph check enforces them |
 | A4 | Risky APIs | nuanced or risky APIs allowed only inside one wrapper directory; messages name the replacement |
 | A5 | Ratchets | legacy violations baselined per file and rule; a CI guard keeps baselines shrink-only outside guardrail-only PRs |
