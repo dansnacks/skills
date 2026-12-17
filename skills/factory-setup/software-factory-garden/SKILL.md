@@ -1,6 +1,6 @@
 ---
 name: software-factory-garden
-description: Tend a software factory codebase on a schedule so agents only find good patterns to copy. Burn down ratcheted violations so counts only shrink, enforce the near-total comment ban on existing code, delete dead code and finish half-done migrations, fix exceptions before they expire, prune rule-table rows and prose that no longer apply, hand new fences and broken enforcers to the corrections skill, refresh the verification skill's feature map, and keep formal models in step with the code. Run nightly (burn-down) or weekly (all upkeep). Use for scheduled upkeep, ratchet burn-down, comment cleanup, dead-code removal, drift, or a stale feature map.
+description: Tend a software factory codebase on a schedule so agents only find good patterns to copy. Burn down ratcheted violations so counts only shrink, enforce the near-total comment ban on existing code, delete dead and unreachable code and finish half-done migrations, fix exceptions before they expire, prune rule-table rows and prose that no longer apply, hand new fences and broken enforcers to the corrections skill, refresh the verification skill's feature map, and keep formal models in step with the code. Run nightly (burn-down) or weekly (all upkeep). Use for scheduled upkeep, ratchet burn-down, comment cleanup, dead-code removal, drift, or a stale feature map.
 ---
 
 # Software factory garden
@@ -96,6 +96,7 @@ Skill names in backticks that start with `software-factory-` are this suite's. O
 ### 3. Dead code and duplicate ways
 
 - Run a dead-code finder and delete what it finds, in small PRs: `npx knip` for TypeScript, `vulture` for Python, `deadcode ./...` or staticcheck's unused check for Go. A finder can be wrong about dynamic or public entry points; delete only what you can show is unused, and fix the finder's config in its own PR.
+- Find code that is built but never reachable from the running app: no route, job, CLI or entry point reaches it, even if tests import it. A test import is not use. Wire it in through its intended entry point, or delete it.
 - Finish or revert half-done migrations. Two live ways to do one job is the worst case, because agents will pick either. Migrate the callers, then delete the legacy API.
 - Delete commented-out code and stale examples in docs.
 - If a legacy module cannot go yet, propose a fence in Attention: a dependency rule that forbids new importers, with the current importers baselined. A fence is a new check, so `software-factory-corrections` encodes it in `encode` mode once a human approves, as a guardrail-only PR proven like any check.

@@ -1,6 +1,6 @@
 ---
 name: software-factory-corrections
-description: Turn repeated human corrections of agent work into deterministic checks (architecture, types, lint rules, CI checks, behavior tests) whose error messages name the fix, ratchet existing occurrences, and keep the corrections ledger and rule table current. Run after each PR review or merge (reverts included), as a weekly sweep over review comments and reverts, and after long agent sessions. Use when a reviewer corrected an agent, a PR was reverted, the same mistake keeps coming back, a check let a known mistake through, or someone asks to turn a correction into a check.
+description: Turn repeated human corrections of agent work into deterministic checks (architecture, types, lint rules, CI checks, behavior tests) whose error messages name the fix, ratchet existing occurrences, and keep the corrections ledger, assumptions index and rule table current. Run after each PR review or merge (reverts included), as a weekly sweep over review comments and reverts, and after long agent sessions. Use when a reviewer corrected an agent, a PR was reverted, the same mistake keeps coming back, a check let a known mistake through, or someone asks to turn a correction into a check.
 ---
 
 # Software factory corrections
@@ -162,7 +162,9 @@ Every ledger write goes through one rolling ledger PR (for example on the branch
 2. **PRs opened:** each with its verifiable unit and its proof (command and output, labeled `fixture` where that is the truth).
 3. **Repeats:** on enforced rules (each is an enforcer bug) and on rows marked "judgment".
 4. **Correction-to-check time** for every check that merged since the last report.
-5. **Attention:** corrections a human must confirm before they become checks, guardrail-file PRs waiting for a code owner, skill edits proposed, and anything not verified. Say "not verified" plainly.
+5. **Corrections-to-checks table:** every class in the ledger with its count, its enforcer (check, test, lint rule, or `judgment`), and whether it has repeated since enforcement, so open classes with two or more occurrences stand out.
+6. **Assumptions index:** keep `docs/factory/assumptions.tsv` (`assumption, owner module, enforcer, source`) for the facts the code relies on about outside services and invariants (units, identifiers, limits, ordering). Add a row when a correction exposes one; flag rows with no enforcer.
+7. **Attention:** corrections a human must confirm before they become checks, guardrail-file PRs waiting for a code owner, skill edits proposed, and anything not verified. Say "not verified" plainly.
 
 ## A PR that adds a check contains
 
